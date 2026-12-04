@@ -225,6 +225,68 @@ def _a_px(x, y, y_franja):
     return px, py
 
 
+def _recortar_segmento(a, b):
+    """Recorta un segmento al rectángulo de la ventana, en metros.
+
+    Parámetros: a y b (extremos del segmento, arrays (2,) en
+    metros). Devuelve (c, d) con el tramo dentro de X0..X1 ×
+    Y0..Y1, o None si el segmento queda fuera por completo.
+    Implementa Liang-Barsky sobre el parámetro t del segmento.
+    """
+    d = b - a
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-d[0], a[0] - X0), (d[0], X1 - a[0]),
+                 (-d[1], a[1] - Y0), (d[1], Y1 - a[1])):
+        if abs(p) < 1e-15:
+            if q < 0:
+                return None
+        else:
+            t = q / p
+            if p < 0:
+                t0 = max(t0, t)
+            else:
+                t1 = min(t1, t)
+            if t0 > t1:
+                return None
+    return (a + t0 * d, a + t1 * d)
+
+
+def recortar_a_ventana(linea):
+    """Recorta una polilínea a la ventana de visualización, en metros.
+
+    Parámetros: linea (array (m, 2) en metros). Devuelve una lista
+    de polilíneas (arrays (k, 2)) con solo los tramos dentro del
+    rectángulo X0..X1 × Y0..Y1: cada segmento se recorta con
+    Liang-Barsky y los tramos consecutivos se cosen en el punto de
+    corte, así que el dibujo no deja huecos en el borde de la
+    ventana. Una línea fuera de la ventana devuelve una lista
+    vacía; una dentro, la línea entera. Sin este recorte, las
+    líneas altas (suben hasta ~3.9 m aguas abajo por el
+    desplazamiento del flujo sobre el auto) se dibujaban en la
+    franja de arriba, cruzando su carrocería y sus ruedas: cada
+    franja se dibuja después que la de arriba y sus líneas caían
+    por encima de la silueta ya pintada (defecto de v0.1.0).
+    """
+    trozos = []
+    actual = []
+    for i in range(len(linea) - 1):
+        recorte = _recortar_segmento(linea[i], linea[i + 1])
+        if recorte is None:
+            if actual:
+                trozos.append(np.array(actual, dtype=float))
+                actual = []
+            continue
+        c, d = recorte
+        if not actual or not np.allclose(c, actual[-1]):
+            if actual:
+                trozos.append(np.array(actual, dtype=float))
+            actual = [c]
+        actual.append(d)
+    if actual:
+        trozos.append(np.array(actual, dtype=float))
+    return [t for t in trozos if len(t) >= 2]
+
+
 def dibujar_franja(img, draw, clave, paso, t, datos_cd, fondos, lineas):
     """Dibuja una franja (un auto) sobre el fotograma.
 
@@ -233,12 +295,13 @@ def dibujar_franja(img, draw, clave, paso, t, datos_cd, fondos, lineas):
     datos_cd (salida de leer_cd), fondos (dict (clave, paso) ->
     imagen de fondo) y lineas (lista de polilíneas (m, 2) del
     paso). Pega el fondo de color, dibuja las líneas de corriente
-    tenues con su cometa brillante en movimiento, la silueta
-    blanca del auto con sus ruedas, el nombre y el Cd. Sin retorno
-    (modifica img in situ). La posición del cometa avanza con el
-    tiempo a una fracción de la línea por segundo proporcional a
-    la velocidad del viento: es animación del trazo, no un campo
-    transitorio.
+    tenues con su cometa brillante en movimiento (recortadas a la
+    ventana de la franja, para que no invadan la franja de
+    arriba), la silueta blanca del auto con sus ruedas, el nombre
+    y el Cd. Sin retorno (modifica img in situ). La posición del
+    cometa avanza con el tiempo a una fracción de la línea por
+    segundo proporcional a la velocidad del viento: es animación
+    del trazo, no un campo transitorio.
     """
     idx = ORDEN.index(clave)
     alto_franja = (ALTO - H_CABECERA - H_PIE) // 4
@@ -249,16 +312,27 @@ def dibujar_franja(img, draw, clave, paso, t, datos_cd, fondos, lineas):
     kmh = kmh_en(t)
     fase_vel = 0.10 + 0.25 * (kmh / 161.0)
     for k, linea in enumerate(lineas):
-        pts = [_a_px(x, y, y_franja) for x, y in linea]
-        if len(pts) < 2:
+        if len(linea) < 2:
             continue
-        draw.line(pts, fill=(255, 255, 255), width=2)
-        # Cometa: tramo final de la línea que avanza con el tiempo.
-        n = len(pts)
+        # Línea tenue completa, recortada a la ventana: sin el
+        # recorte, los tramos por encima de Y1 caían en la franja
+        # de arriba, sobre su carrocería y sus ruedas.
+        for trozo in recortar_a_ventana(linea):
+            pts = [_a_px(x, y, y_franja) for x, y in trozo]
+            if len(pts) < 2:
+                continue
+            draw.line(pts, fill=(255, 255, 255), width=2)
+        # Cometa: mismo tramo móvil que antes, recortado igual (la
+        # fase se calcula sobre la línea entera, como antes).
+        n = len(linea)
         cabeza = int((((t * fase_vel) + 0.37 * k) % 1.0) * n)
         cola = max(0, cabeza - max(3, n // 6))
         if cabeza > cola:
-            draw.line(pts[cola:cabeza + 1], fill=DORADO, width=4)
+            for trozo in recortar_a_ventana(linea[cola:cabeza + 1]):
+                pts = [_a_px(x, y, y_franja) for x, y in trozo]
+                if len(pts) < 2:
+                    continue
+                draw.line(pts, fill=DORADO, width=4)
     # Silueta blanca del auto (mismo polígono que la CFD).
     poligono = construir_poligono(COCHES[clave])
     silueta = [_a_px(x, y, y_franja) for x, y in poligono]

@@ -112,6 +112,27 @@ rejilla regular (paso 0.05 m), con el integrador documentado aquí:
   sin esas semillas los vórtices no se verían.
 - **Longitud mínima:** se descartan las líneas de menos de 0.5 m
   (choques casi inmediatos contra el muro).
+- **Corte en el sólido:** tras el trazado, cada línea se parte
+  en sus tramos fuera de la carrocería y del alerón
+  (`quitar_solido`): si una línea entra en el sólido se corta en
+  el borde y se reanuda al salir, así que ninguna línea guardada
+  cruza el auto. El corte geométrico es necesario porque el
+  criterio de parada por campo no basta junto al muro: una línea
+  de estela del GT3 integrada hacia atrás rozaba el techo ~2 mm
+  por dentro (la velocidad interpolada junto al muro seguía
+  sobre el umbral) y dejaba 4-6 vértices dentro del sólido.
+- **Recorte a la ventana:** al dibujar, cada línea se recorta al
+  rectángulo de visualización (x en [-1.2, 6.35] m, y en
+  [0, 2.8] m) antes de pasar a píxeles. Las líneas altas suben
+  hasta ~3.9 m aguas abajo por el desplazamiento del flujo sobre
+  el auto; sin el recorte, los tramos por encima de 2.8 m se
+  dibujaban en la franja de arriba —que se pinta después y por
+  tanto por encima de la silueta ya dibujada— y se veían como
+  líneas doradas y blancas cruzando la carrocería y las ruedas
+  de los tres sedanes (defecto de v0.1.0; el GT3, franja inferior,
+  no lo mostraba porque nada se dibuja debajo de él). El flujo
+  bajo el auto (canal inferior, y < 0.14 m) queda dentro de la
+  ventana y se conserva.
 
 El vídeo anima un cometa brillante que avanza por cada línea a
 una rapidez proporcional al viento: es animación del trazo, no

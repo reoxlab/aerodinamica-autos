@@ -173,6 +173,157 @@ def trazar_campo(xs, ys, U, u_inf, longitud_coche):
     return lineas, len(semillas_up) + 2 * len(semillas_estela)
 
 
+def _interseccion_segmentos(a, b, p, q):
+    """Intersección de los segmentos ab y pq, en metros.
+
+    Parámetros: a y b (extremos del primer segmento, arrays (2,) en
+    metros), p y q (extremos del segundo). Devuelve el punto de
+    cruce (array (2,)) si los segmentos se cortan en un único
+    punto, o None si son paralelos, no se cortan o se solapan. El
+    solape colineal no se resuelve: no ocurre entre una línea de
+    corriente y una arista del polígono salvo sobre la frontera
+    exacta, donde el corte se toma en el vértice vecino.
+    """
+    r = b - a
+    s = q - p
+    denominador = r[0] * s[1] - r[1] * s[0]
+    if abs(denominador) < 1e-15:
+        return None
+    qp = p - a
+    t = (qp[0] * s[1] - qp[1] * s[0]) / denominador
+    u = (qp[0] * r[1] - qp[1] * r[0]) / denominador
+    if -1e-12 <= t <= 1.0 + 1e-12 and -1e-12 <= u <= 1.0 + 1e-12:
+        return a + np.clip(t, 0.0, 1.0) * r
+    return None
+
+
+def _cruce_con_poligono(a, b, poligono):
+    """Primer cruce del segmento ab con el borde del polígono, en metros.
+
+    Parámetros: a y b (extremos del segmento en metros) y poligono
+    (n, 2) con los vértices en metros. Devuelve el punto de cruce
+    más cercano a `a`, o None si el segmento no toca el borde.
+    Supuesto: el polígono es simple (sin autointersecciones).
+    """
+    mejor = None
+    mejor_t = 2.0
+    n = len(poligono)
+    paso = b - a
+    norma2 = float(np.dot(paso, paso))
+    if norma2 == 0.0:
+        return None
+    for i in range(n):
+        corte = _interseccion_segmentos(a, b, poligono[i], poligono[(i + 1) % n])
+        if corte is None:
+            continue
+        t = float(np.dot(corte - a, paso) / norma2)
+        if t < mejor_t:
+            mejor_t = t
+            mejor = corte
+    return mejor
+
+
+def quitar_solido(lineas, poligonos):
+    """Parte las líneas de corriente en sus tramos fuera del sólido, en metros.
+
+    Parámetros: lineas (lista de polilíneas (m, 2) en metros) y
+    poligonos (lista de polígonos (n, 2) en metros: carrocería y
+    alerón si lo hay). Devuelve una lista nueva de polilíneas con
+    solo los tramos fuera de todos los polígonos: cada vez que una
+    línea entra en el sólido se corta en el borde y se reanuda al
+    salir, así que ninguna línea devuelta cruza la carrocería ni el
+    alerón. Los tramos de menos de LONG_MIN_M se descartan (igual
+    que en integrar_lote). Supuesto: los polígonos son simples. Un
+    vértice exactamente sobre el borde puede contarlo
+    Path.contains_points como dentro o fuera según la arista
+    (artefacto del ray casting); en ambos casos el corte cae sobre
+    la superficie y ningún vértice estrictamente interior sobrevive,
+    porque el test usa el mismo predicado que este recorte.
+    Cubre el caso límite del GT3: una línea de estela integrada
+    hacia atrás roza el techo a ~2 mm por dentro en 4-6 vértices;
+    el integrador RK4 por campo no la detiene ahí porque la
+    velocidad interpolada junto al muro sigue sobre el umbral.
+    """
+    from matplotlib.path import Path
+
+    caminos = [Path(p) for p in poligonos]
+
+    def cruzar(a, b, hacia):
+        """Primer cruce del segmento a->b con el borde del sólido, en metros.
+
+        Parámetros: a y b (extremos del segmento en metros) y hacia
+        (el extremo que queda fuera del sólido). Devuelve el punto
+        de cruce más cercano a `a`, desplazado 1 micra hacia
+        `hacia`: el cruce exacto cae sobre la arista y
+        Path.contains_points lo cuenta a veces como dentro, así que
+        el micrón lo deja del lado del fluido sin moverlo en
+        pantalla (1 píxel son ~7 mm). Si ningún borde lo corta
+        (no debería ocurrir cuando un extremo está dentro y el otro
+        fuera), devuelve el punto medio del segmento como corte
+        seguro.
+        """
+        mejor = None
+        mejor_t = 2.0
+        paso = b - a
+        norma2 = float(np.dot(paso, paso))
+        for poli in poligonos:
+            corte = _cruce_con_poligono(a, b, poli)
+            if corte is None:
+                continue
+            t = float(np.dot(corte - a, paso) / norma2) if norma2 > 0 else 0.5
+            if t < mejor_t:
+                mejor_t = t
+                mejor = corte
+        if mejor is None:
+            return 0.5 * (a + b)
+        direccion = hacia - mejor
+        norma = float(np.hypot(direccion[0], direccion[1]))
+        if norma > 0:
+            mejor = mejor + 1e-6 * direccion / norma
+        return mejor
+
+    salida = []
+    for linea in lineas:
+        if len(linea) < 2:
+            continue
+        adentro = np.zeros(len(linea), dtype=bool)
+        for camino in caminos:
+            adentro |= camino.contains_points(linea)
+        tramos = []
+        actual = []
+        for i in range(len(linea) - 1):
+            a = linea[i]
+            b = linea[i + 1]
+            a_in = bool(adentro[i])
+            b_in = bool(adentro[i + 1])
+            if not a_in and not b_in:
+                if not actual:
+                    actual = [a]
+                actual.append(b)
+            elif not a_in and b_in:
+                corte = cruzar(a, b, a)
+                if not actual:
+                    actual = [a]
+                actual.append(corte)
+                tramos.append(np.array(actual, dtype=float))
+                actual = []
+            elif a_in and not b_in:
+                actual = [cruzar(a, b, b), b]
+            else:
+                if actual:
+                    tramos.append(np.array(actual, dtype=float))
+                    actual = []
+        if actual:
+            tramos.append(np.array(actual, dtype=float))
+        for tramo in tramos:
+            if len(tramo) < 2:
+                continue
+            largo = float(np.hypot(np.diff(tramo[:, 0]), np.diff(tramo[:, 1])).sum())
+            if largo >= LONG_MIN_M:
+                salida.append(tramo)
+    return salida
+
+
 def fraccion_reflujo(xs, ys, U, x0, x1, y1=1.20):
     """Fracción de la ventana de estela con flujo invertido (Ux < 0).
 
