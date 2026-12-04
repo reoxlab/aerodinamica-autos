@@ -1,0 +1,8 @@
+graphify-out/
+__pycache__/
+*.pyc
+.pytest_cache/
+openfoam/
+out/
+resultados/campos/
+resultados/streamlines/
