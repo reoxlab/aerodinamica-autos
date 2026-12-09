@@ -2,7 +2,7 @@
 
 ## El problema
 
-El reel de referencia ([@spectrometry.mp4, DgeomKLug9F](https://www.instagram.com/reel/DgeomKLug9F/),
+Referencia (,
 publicado 2026-12-02, 1,144 likes) compara el flujo de aire alrededor de
 cuatro autos — Chevrolet Malibu, Toyota Corolla, Nissan Altima y
 Porsche 911 GT3 — mientras el viento sube de 50 a 100 MPH. Este
@@ -27,7 +27,6 @@ como predice el escalado v² con Cd casi constante (variación
 
 Advertencia honesta: son Cd 2D, inflados por el 2D y el bloqueo
 del túnel (24 %); no son los Cd 3D de las fichas del fabricante
-(~0.27–0.30). Lo que se sostiene es la comparación entre los
 cuatro autos con el mismo método, no el valor absoluto.
 
 ## Método

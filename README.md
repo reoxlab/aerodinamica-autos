@@ -2,8 +2,7 @@
 
 ¿Qué auto corta mejor el aire? Cuatro perfiles laterales 2D en un
 túnel de viento virtual, con el viento subiendo de 80 a 161 km/h
-(50–100 MPH en el reel original). El escenario es el reel de
-[@spectrometry.mp4, DgeomKLug9F](https://www.instagram.com/reel/DgeomKLug9F/)
+. El escenario es
 (publicado 2026-12-02, 1,144 likes).
 
 Vídeo vertical 9:16 en español: `out/aerodinamica-autos-9x16-v110.mp4`

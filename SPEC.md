@@ -32,8 +32,8 @@ verificado en fotogramas leídos 2026-12-09 (vídeo
 - Cifras en pantalla con **punto decimal** (Cd 1.47): la guía
   exige coma decimal (1,47).
 - Sin leyenda de crédito al autor original en los fotogramas
-  (nada de «Inspirado en…» ni «de [autor]»): mantenerlo así. La
-  referencia al reel original queda SOLO en README/docs internos,
+  La
+  referencia queda SOLO en README/docs internos,
   nunca en el vídeo ni en el texto de publicación.
 - Lo que SÍ está bien y se conserva: gancho con la pregunta y la
   simulación en movimiento desde t=0; las 4 franjas con líneas de
