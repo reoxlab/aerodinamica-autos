@@ -6,3 +6,6 @@ openfoam/
 out/
 resultados/campos/
 resultados/streamlines/
+*.log
+*.out
+*.tmp.mp4

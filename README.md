@@ -6,16 +6,18 @@ túnel de viento virtual, con el viento subiendo de 80 a 161 km/h
 [@spectrometry.mp4, DgeomKLug9F](https://www.instagram.com/reel/DgeomKLug9F/)
 (publicado 2026-12-02, 1,144 likes).
 
-Vídeo vertical 9:16 en español: `out/aerodinamica-autos-9x16.mp4`
-(renderizado con PIL + ffmpeg en Magi; pygame no tiene wheel para
-el Python 3.14 de Magi, véase `video/render_video.py`). Dura 53 s:
-50 s de simulación y veredicto, más una tarjeta final de
-suscripción de 3 s («Suscríbete», @reoxlab y el lema), añadida
-con `video/tarjeta_suscripcion.py`.
+Vídeo vertical 9:16 en español: `out/aerodinamica-autos-9x16-v110.mp4`
+(renderizado con PIL + ffmpeg en Skynet, véase
+`video/render_video.py`). Dura **45,0 s exactos** (30 fps, h264,
+con pista de audio AAC de música propia CC0 1.0 sintetizada)
+siguiendo el esqueleto maestro v1.1.0: logo v2 y pastilla
+«Modelado con OpenFOAM» bajo cabecera, gancho en movimiento desde
+t=0, referencia a 80 km/h, rampa 80→161 km/h, núcleo técnico con
+líneas reales de OpenFOAM y esquema de malla, contraste a 161 km/h,
+veredicto medido y tarjeta final vino `#80001E` (42–45 s).
 
 **Modelado con OpenFOAM** (OpenFOAM 13; el crédito aparece también
-en pantalla durante el vídeo, en el pie persistente y en la lámina
-del veredicto).
+en pantalla durante el vídeo en la pastilla fija bajo cabecera).
 
 ## Veredicto (de nuestras corridas)
 
@@ -68,8 +70,7 @@ python3 scripts/generar_casos.py     # escribe los 12 casos
 python3 scripts/exportar_campo.py    # campos a rejilla regular
 python3 scripts/calcular_cd.py       # Cd y reflujo -> resultados/cd.csv
 python3 scripts/trazar_streamlines.py
-python3 video/render_video.py        # out/aerodinamica-autos-9x16.mp4 (50 s)
-python3 video/tarjeta_suscripcion.py # tarjeta final de 3 s -> 53 s
+python3 video/render_video.py        # out/aerodinamica-autos-9x16-v110.mp4 (45 s + audio CC0)
 python3 -m pytest tests/ -q
 ```
 

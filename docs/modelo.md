@@ -245,7 +245,7 @@ hallazgos; todos corregidos antes del barrido definitivo:
   entre velocidades e integración RK4 de las líneas de corriente
   (procesado y cálculo; la simulación en sí es OpenFOAM, por eso
   en pantalla solo se acredita «Modelado con OpenFOAM»).
-- **PIL + ffmpeg** — render del vídeo (sin audio).
+- **PIL + ffmpeg** — render del vídeo 1080×1920 a 30 fps (45,0 s) con música propia CC0 1.0 sintetizada (AAC).
 - **pytest** — tests de geometría, Cd, líneas de corriente y vídeo.
 - **Matplotlib** — figuras de diagnóstico (no aparecen en el vídeo).
 
@@ -257,8 +257,8 @@ hallazgos; todos corregidos antes del barrido definitivo:
 - `scripts/calcular_cd.py` — Cd y reflujo a `resultados/cd.csv`.
 - `scripts/trazar_streamlines.py` — líneas de los 9 pasos por auto.
 - `video/render_video.py` — vídeo 1080x1920 con PIL + ffmpeg
-  (50 s: simulación y veredicto).
-- `video/tarjeta_suscripcion.py` — tarjeta final de suscripción
-  de 3 s («Suscríbete», @reoxlab, lema) añadida al final del
-  vídeo (53 s en total); sin audio de voz.
+  (45,0 s exactos: 7 escenas del esqueleto maestro + música CC0).
+- `video/tarjeta_suscripcion.py` — tarjeta final vino `#80001E`
+  («¡Suscríbete!», @reoxlab, lema); integrada directamente en
+  `render_video.py` en v1.1.0.
 - `tests/` — geometría, Cd/escalado, líneas y vídeo (pytest).
